@@ -1,0 +1,338 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HSK 3.0 • Pink Flashcards</title>
+<style>
+:root{--pink:#f3a9c8;--deep:#bd628e;--pale:#fff1f7;--ink:#473541;--muted:#927c89}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(145deg,#fff8fb,#fce8f1);font-family:system-ui,sans-serif;color:var(--ink);min-height:100vh}
+main{max-width:850px;margin:auto;padding:24px 16px 50px}
+.top{text-align:center;margin:12px 0 22px}
+.tag{display:inline-block;background:#fff;border:1px solid #f5c9dc;border-radius:99px;padding:6px 13px;color:var(--deep);font-size:12px}
+h1{font-size:clamp(27px,5vw,40px);margin:12px 0 5px}
+.sub{color:var(--muted);font-size:14px}
+.panel{background:#ffffffdf;border:1px solid #f5d9e5;border-radius:22px;padding:16px;box-shadow:0 10px 35px #b96b8d12;margin-bottom:15px}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.controls input,.controls select,.auth input{width:100%;padding:12px;border:1px solid #efd2df;border-radius:12px;background:#fff;color:var(--ink);font:inherit;min-width:0}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:12px 0}
+.stat{background:#fff7fb;border:1px solid #f5d9e5;border-radius:14px;padding:12px;text-align:center}
+.stat b{display:block;font-size:24px;color:var(--deep)}
+.stat span{font-size:12px;color:var(--muted)}
+.progress{height:8px;background:#f7e4ed;border-radius:99px;overflow:hidden}
+.bar{height:100%;width:0;background:linear-gradient(90deg,#f3a9c8,#ce78a1);transition:width .2s}
+.card{min-height:300px;display:flex;align-items:center;justify-content:center;text-align:center;flex-direction:column;cursor:pointer;user-select:none;background:white;border:1px solid #f1cfde;border-radius:25px;padding:30px 18px;box-shadow:0 12px 30px #a85d7c14}
+.word{font-size:clamp(48px,10vw,76px);font-weight:700;line-height:1.2}
+.pinyin{font-size:21px;color:var(--deep);margin-top:13px}
+.hint{font-size:13px;color:#aa98a2;margin-top:18px}
+.meaning{font-size:25px;font-weight:650;margin:18px 0 5px}
+.actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin-top:15px}
+button{border:0;border-radius:13px;padding:12px 17px;font:600 14px system-ui;cursor:pointer}
+.primary{background:var(--deep);color:white}
+.soft{background:#fce7f0;color:#9c4d75}
+.plain{background:#fff;border:1px solid #efd2df;color:var(--ink)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}
+.empty{padding:35px;text-align:center;color:var(--muted)}
+.auth{max-width:420px;margin:9vh auto 0}
+.auth h2{text-align:center;color:var(--deep)}
+.auth p{text-align:center;color:var(--muted);font-size:13px}
+.auth form{display:grid;gap:11px}
+.auth button{width:100%}
+.auth .switch{background:none;color:var(--deep);text-decoration:underline;padding:8px}
+.hidden{display:none!important}
+.userline{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:12px}
+.filterrow{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.filterrow button{padding:8px 12px;font-size:12px}
+.filterrow .selected{background:var(--deep);color:white}
+@media(max-width:560px){.controls{grid-template-columns:1fr}.card{min-height:270px}.stats{gap:6px}.stat{padding:9px 4px}}
+</style>
+</head>
+<body>
+
+<section id="authScreen" class="auth panel">
+ <div class="top">
+  <span class="tag">HSK 3.0 · PERSONAL STUDY</span>
+  <h1>🌸 HSK Flashcards</h1>
+  <div class="sub">เข้าสู่ระบบเพื่อบันทึกความคืบหน้าของตัวเอง</div>
+ </div>
+ <h2 id="authTitle">เข้าสู่ระบบ</h2>
+ <p id="authHelp">ใส่ชื่อผู้ใช้และรหัสผ่านของคุณ</p>
+ <form id="authForm">
+  <input id="username" autocomplete="username" placeholder="ชื่อผู้ใช้" required minlength="3" maxlength="24">
+  <input id="password" type="password" autocomplete="current-password" placeholder="รหัสผ่าน (อย่างน้อย 4 ตัว)" required minlength="4">
+  <button class="primary" id="authSubmit" type="submit">เข้าสู่ระบบ</button>
+ </form>
+ <button class="switch" id="toggleAuth" type="button">ยังไม่มีบัญชี? สมัครสมาชิก</button>
+ <p class="note">บัญชีและความคืบหน้าจะเก็บไว้ในเบราว์เซอร์เครื่องนี้เท่านั้น ยังไม่ใช่ระบบบัญชีออนไลน์ และจะไม่ซิงก์ข้ามเครื่อง</p>
+ <div id="authMessage" class="note" role="status"></div>
+</section>
+
+<main id="app" class="hidden">
+ <header class="top">
+  <span class="tag">HSK 3.0 · LEVEL 1–3</span>
+  <h1>Pink HSK Flashcards</h1>
+  <div class="sub">ฝึกคำศัพท์จีนทีละใบ • พลิกการ์ด • ทบทวนคำที่ยังไม่แม่น</div>
+ </header>
+
+ <section class="panel">
+  <div class="userline">
+   <span>เข้าสู่ระบบในชื่อ <b id="userLabel"></b></span>
+   <button class="plain" id="logout">ออกจากระบบ</button>
+  </div>
+  <div class="stats">
+   <div class="stat"><b id="totalStat">—</b><span>คำศัพท์ที่แสดง</span></div>
+   <div class="stat"><b id="knownStat">0</b><span>จำได้แล้ว</span></div>
+   <div class="stat"><b id="unknownStat">0</b><span>ยังไม่แม่น</span></div>
+  </div>
+  <div class="controls">
+   <input id="search" placeholder="ค้นหาคำจีน / Pinyin / ความหมาย">
+   <select id="level">
+    <option value="all">ทุกระดับ HSK 1–3</option>
+    <option value="1">HSK 1</option>
+    <option value="2">HSK 2</option>
+    <option value="3">HSK 3</option>
+   </select>
+   <select id="category"><option value="all">ทุกหมวดหมู่</option></select>
+   <select id="mode">
+    <option value="all">คำศัพท์ทั้งหมด</option>
+    <option value="unknown">เฉพาะคำที่ยังไม่แม่น</option>
+    <option value="known">เฉพาะคำที่จำได้แล้ว</option>
+   </select>
+  </div>
+  <div class="filterrow">
+   <button class="plain selected" data-status="all">ทั้งหมด</button>
+   <button class="plain" data-status="unknown">ยังไม่แม่น</button>
+   <button class="plain" data-status="known">จำได้แล้ว</button>
+  </div>
+  <div class="stats" style="display:flex;justify-content:space-between">
+   <span id="count">กำลังโหลดคำศัพท์…</span>
+   <span id="position">—</span>
+  </div>
+  <div class="progress"><div class="bar" id="bar"></div></div>
+ </section>
+
+ <section class="card" id="card" role="button" tabindex="0" aria-label="กดเพื่อพลิกบัตร">
+  <div class="sub">กำลังโหลดรายการคำศัพท์ HSK 3.0…</div>
+ </section>
+ <div class="actions">
+  <button class="plain" id="prev">← ก่อนหน้า</button>
+  <button class="soft" id="flip">พลิกบัตร</button>
+  <button class="plain" id="next">ถัดไป →</button>
+ </div>
+ <div class="actions">
+  <button class="soft" id="unknown">ยังไม่แม่น ↻</button>
+  <button class="primary" id="known">จำได้แล้ว ✓</button>
+  <button class="plain" id="shuffle">สุ่มคำศัพท์ ⤨</button>
+ </div>
+ <p class="note">
+  คำแปลที่แสดงบนบัตรเป็นภาษาไทยทั้งหมด โดยแปลจากคำอธิบายต้นฉบับและบันทึกไว้ในอุปกรณ์นี้
+  หากแปลไม่สำเร็จ ระบบจะแจ้งเป็นภาษาไทยแทน และจะไม่แสดงคำแปลภาษาอังกฤษ<br>
+  บัญชีนี้เก็บข้อมูลในเบราว์เซอร์เครื่องนี้เท่านั้น หากล้างข้อมูลเว็บไซต์หรือเปลี่ยนเบราว์เซอร์ ความคืบหน้าอาจหายไป
+ </p>
+</main>
+
+<script>
+const SOURCES=[
+ 'https://gushichinese.com/hsk-3.0/downloads/hsk-3.0-words-1.json',
+ 'https://gushichinese.com/hsk-3.0/downloads/hsk-3.0-words-2.json',
+ 'https://gushichinese.com/hsk-3.0/downloads/hsk-3.0-words-3.json'
+];
+
+const $=id=>document.getElementById(id);
+let registerMode=false,currentUser=null,words=[],filtered=[],index=0,flipped=false,statusFilter='all',progress={},thaiCache={};
+
+function hashPassword(s){
+ let h=2166136261;
+ for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}
+ return (h>>>0).toString(16);
+}
+function users(){return JSON.parse(localStorage.getItem('hskUsers')||'{}')}
+function saveUsers(v){localStorage.setItem('hskUsers',JSON.stringify(v))}
+function progressKey(){return 'hskProgress_'+currentUser}
+function loadProgress(){
+ progress=JSON.parse(localStorage.getItem(progressKey())||'{}');
+ thaiCache=JSON.parse(localStorage.getItem('hskThai_'+currentUser)||'{}');
+}
+function saveProgress(){localStorage.setItem(progressKey(),JSON.stringify(progress))}
+
+function authView(){
+ $('authTitle').textContent=registerMode?'สมัครสมาชิก':'เข้าสู่ระบบ';
+ $('authHelp').textContent=registerMode?'สร้างบัญชีเพื่อเก็บความคืบหน้าการเรียน':'ใส่ชื่อผู้ใช้และรหัสผ่านของคุณ';
+ $('authSubmit').textContent=registerMode?'สร้างบัญชี':'เข้าสู่ระบบ';
+ $('toggleAuth').textContent=registerMode?'มีบัญชีแล้ว? เข้าสู่ระบบ':'ยังไม่มีบัญชี? สมัครสมาชิก';
+ $('password').autocomplete=registerMode?'new-password':'current-password';
+ $('authMessage').textContent='';
+}
+$('toggleAuth').onclick=()=>{registerMode=!registerMode;authView()};
+
+$('authForm').onsubmit=e=>{
+ e.preventDefault();
+ let name=$('username').value.trim().toLowerCase(),pass=$('password').value;
+ if(!/^[a-z0-9_-]{3,24}$/.test(name)){
+  $('authMessage').textContent='ชื่อผู้ใช้ใช้ a-z, 0-9, _ หรือ - ได้ 3–24 ตัว';return;
+ }
+ let db=users();
+ if(registerMode){
+  if(db[name]){$('authMessage').textContent='มีชื่อผู้ใช้นี้แล้ว';return}
+  db[name]={passwordHash:hashPassword(pass)};
+  saveUsers(db);
+ }else if(!db[name]||db[name].passwordHash!==hashPassword(pass)){
+  $('authMessage').textContent='ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง';return;
+ }
+ login(name);
+};
+
+function login(name){
+ currentUser=name;
+ localStorage.setItem('hskLastUser',name);
+ loadProgress();
+ $('authScreen').classList.add('hidden');
+ $('app').classList.remove('hidden');
+ $('userLabel').textContent=name;
+ renderStats();
+ if(words.length)applyFilters();else loadWords();
+}
+$('logout').onclick=()=>{
+ saveProgress();currentUser=null;
+ $('app').classList.add('hidden');
+ $('authScreen').classList.remove('hidden');
+ $('password').value='';registerMode=false;authView();
+};
+
+function category(w){
+ const s=(w.meaning||'').toLowerCase();
+ const groups=[
+ ['ครอบครัวและผู้คน',/family|father|mother|brother|sister|friend|person|people|teacher|student|child|husband|wife|son|daughter|aunt|uncle|grand/],
+ ['อาหารและเครื่องดื่ม',/food|eat|drink|rice|noodle|bread|water|tea|coffee|fruit|vegetable|meat|fish|egg|milk|cook|restaurant|meal|soup/],
+ ['โรงเรียนและการเรียน',/school|study|learn|read|write|book|class|lesson|exam|test|homework|language|word|question|answer|university/],
+ ['เวลาและจำนวน',/time|today|tomorrow|yesterday|morning|afternoon|evening|night|year|month|week|day|hour|minute|second|number|many|much|few|often|always|never|first|last/],
+ ['การเดินทาง',/travel|trip|walk|run|go|come|leave|arrive|car|bus|train|plane|taxi|bike|airport|station|road|drive/],
+ ['สถานที่และทิศทาง',/place|home|house|room|hospital|shop|store|market|hotel|city|country|inside|outside|left|right|front|behind|near|far/],
+ ['กิจกรรมและงานอดิเรก',/play|game|music|sing|dance|watch|see|look|listen|swim|sport|exercise|work|job|phone|computer|internet/],
+ ['ความรู้สึกและลักษณะ',/happy|sad|angry|afraid|love|like|want|hope|think|know|beautiful|good|bad|big|small|high|low|easy|difficult|tired|busy|interesting/],
+ ['ร่างกายและสุขภาพ',/body|head|eye|ear|mouth|hand|foot|leg|health|ill|sick|pain|medicine|doctor/],
+ ['ธรรมชาติและอากาศ',/weather|rain|snow|wind|sun|cloud|hot|cold|warm|cool|tree|flower|animal|dog|cat|bird|mountain|river|sea/]
+ ];
+ for(const [n,re] of groups)if(re.test(s))return n;
+ return 'คำทั่วไปและอื่น ๆ';
+}
+
+async function loadWords(){
+ try{
+  const lists=await Promise.all(SOURCES.map(async u=>{
+   const r=await fetch(u);
+   if(!r.ok)throw Error('fetch');
+   return r.json();
+  }));
+  words=lists.flatMap(x=>x.data||[]).map(w=>({...w,category:category(w)}));
+  $('category').innerHTML='<option value="all">ทุกหมวดหมู่</option>'+
+   [...new Set(words.map(w=>w.category))].sort().map(c=>`<option value="${c}">${c}</option>`).join('');
+  applyFilters();
+ }catch(e){
+  $('card').innerHTML='<div class="empty"><b>โหลดคำศัพท์ไม่สำเร็จ</b><br>ตรวจสอบอินเทอร์เน็ต แล้วรีเฟรชหน้าเว็บอีกครั้ง</div>';
+  $('count').textContent='เชื่อมต่อแหล่งข้อมูลไม่ได้';
+ }
+}
+
+function renderStats(){
+ const vals=Object.values(progress);
+ $('knownStat').textContent=vals.filter(x=>x==='known').length;
+ $('unknownStat').textContent=vals.filter(x=>x!=='known').length;
+ $('totalStat').textContent=words.length||'—';
+}
+
+function applyFilters(){
+ const q=$('search').value.trim().toLowerCase(),lev=$('level').value,cat=$('category').value,mode=$('mode').value;
+ filtered=words.filter(w=>{
+  const text=[w.hanzi,w.pinyin,w.meaning,thaiCache[w.hanzi]||''].join(' ').toLowerCase();
+  const st=progress[w.hanzi]||'unknown';
+  return(!q||text.includes(q))&&(lev==='all'||String(w.level)===lev)&&(cat==='all'||w.category===cat)&&
+   (statusFilter==='all'||(statusFilter==='known'&&st==='known')||(statusFilter==='unknown'&&st!=='known'))&&
+   (mode==='all'||(mode==='known'&&st==='known')||(mode==='unknown'&&st!=='known'));
+ });
+ index=0;flipped=false;render();
+}
+
+function render(){
+ renderStats();
+ $('count').textContent=`พบ ${filtered.length.toLocaleString('th-TH')} / ${words.length.toLocaleString('th-TH')} คำ`;
+ $('position').textContent=filtered.length?`${index+1} / ${filtered.length}`:'0 / 0';
+ $('bar').style.width=filtered.length?`${(index+1)/filtered.length*100}%`:'0%';
+ $('prev').disabled=!filtered.length||index===0;
+ $('next').disabled=!filtered.length||index>=filtered.length-1;
+ if(!filtered.length){
+  $('card').innerHTML='<div class="empty">ไม่พบคำศัพท์ในตัวกรองนี้ ลองเปลี่ยนหมวดหรือสถานะดูนะ</div>';return;
+ }
+ const w=filtered[index],st=progress[w.hanzi]||'unknown';
+ $('card').innerHTML=`
+  <div class="tag">HSK ${w.level} · ${w.category} · ${st==='known'?'จำได้แล้ว':'ยังไม่แม่น'}</div>
+  <div class="word">${w.hanzi}</div>
+  <div class="pinyin">${w.pinyin||''}</div>
+  ${flipped
+   ?`<div class="meaning" id="meaning">${thaiCache[w.hanzi]||'กำลังแปลเป็นภาษาไทย…'}</div>`
+   :'<div class="hint">แตะการ์ดหรือกด “พลิกบัตร” เพื่อดูความหมายภาษาไทย</div>'}`;
+ if(flipped)translateWord(w);
+}
+
+async function translateWord(w){
+ if(thaiCache[w.hanzi])return;
+ try{
+  const url='https://translate.googleapis.com/translate_a/single?client=gtx&sl=en&tl=th&dt=t&q='+encodeURIComponent(w.meaning||'');
+  const r=await fetch(url);
+  const d=await r.json();
+  const t=(d[0]||[]).map(x=>x[0]).join('');
+  if(t){
+   thaiCache[w.hanzi]=t;
+   localStorage.setItem('hskThai_'+currentUser,JSON.stringify(thaiCache));
+  }
+  const el=$('meaning');
+  if(el&&filtered[index]===w)el.textContent=t||'ยังไม่มีคำแปลภาษาไทยสำหรับคำนี้';
+ }catch(e){
+  const el=$('meaning');
+  if(el)el.textContent='แปลไม่สำเร็จ กรุณาเชื่อมต่ออินเทอร์เน็ตแล้วลองเปิดบัตรอีกครั้ง';
+ }
+}
+
+function flip(){if(!filtered.length)return;flipped=!flipped;render()}
+function move(n){
+ if(!filtered.length)return;
+ index=Math.max(0,Math.min(filtered.length-1,index+n));
+ flipped=false;render();
+}
+function mark(st){
+ if(!filtered.length)return;
+ progress[filtered[index].hanzi]=st;
+ saveProgress();move(1);
+}
+
+$('card').onclick=flip;
+$('card').onkeydown=e=>{
+ if(e.key==='Enter'||e.key===' '){e.preventDefault();flip()}
+};
+$('flip').onclick=flip;
+$('prev').onclick=()=>move(-1);
+$('next').onclick=()=>move(1);
+$('known').onclick=()=>mark('known');
+$('unknown').onclick=()=>mark('unknown');
+$('shuffle').onclick=()=>{
+ if(filtered.length){index=Math.floor(Math.random()*filtered.length);flipped=false;render()}
+};
+
+['search','level','category','mode'].forEach(id=>
+ $(id).addEventListener(id==='search'?'input':'change',applyFilters)
+);
+document.querySelectorAll('[data-status]').forEach(b=>b.onclick=()=>{
+ statusFilter=b.dataset.status;
+ document.querySelectorAll('[data-status]').forEach(x=>x.classList.toggle('selected',x===b));
+ $('mode').value='all';applyFilters();
+});
+
+authView();
+const last=localStorage.getItem('hskLastUser');
+if(last&&users()[last])$('username').value=last;
+</script>
+</body>
+</html>
